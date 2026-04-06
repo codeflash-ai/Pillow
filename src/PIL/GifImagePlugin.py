@@ -577,18 +577,22 @@ def _normalize_palette(
 
     if palette:
         used_palette_colors: list[int | None] = []
+        used_palette_colors_set: set[int | None] = set()
         assert im.palette is not None
         for i in range(0, len(source_palette), 3):
             source_color = tuple(source_palette[i : i + 3])
             index = im.palette.colors.get(source_color)
-            if index in used_palette_colors:
+            if index in used_palette_colors_set:
                 index = None
             used_palette_colors.append(index)
+            used_palette_colors_set.add(index)
         for i, index in enumerate(used_palette_colors):
             if index is None:
                 for j in range(len(used_palette_colors)):
-                    if j not in used_palette_colors:
+                    if j not in used_palette_colors_set:
                         used_palette_colors[i] = j
+                        used_palette_colors_set.discard(None)
+                        used_palette_colors_set.add(j)
                         break
         dest_map: list[int] = []
         for index in used_palette_colors:
@@ -957,10 +961,9 @@ def _get_optimize(im: Image.Image, info: dict[str, Any]) -> list[int] | None:
         optimise = _FORCE_OPTIMIZE or im.mode == "L"
         if optimise or im.width * im.height < 512 * 512:
             # check which colors are used
-            used_palette_colors = []
-            for i, count in enumerate(im.histogram()):
-                if count:
-                    used_palette_colors.append(i)
+            used_palette_colors = [
+                i for i, count in enumerate(im.histogram()) if count
+            ]
 
             if optimise or max(used_palette_colors) >= len(used_palette_colors):
                 return used_palette_colors
