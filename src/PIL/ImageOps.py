@@ -207,63 +207,50 @@ def colorize(
     rgb_white = cast(Sequence[int], _color(white, "RGB"))
     rgb_mid = cast(Sequence[int], _color(mid, "RGB")) if mid is not None else None
 
-    # Empty lists for the mapping
-    red = []
-    green = []
-    blue = []
+    # Build per-channel LUTs
+    # Unpack for faster access in list comprehensions
+    r_b, g_b, b_b = rgb_black[0], rgb_black[1], rgb_black[2]
+    r_w, g_w, b_w = rgb_white[0], rgb_white[1], rgb_white[2]
 
-    # Create the low-end values
-    for i in range(blackpoint):
-        red.append(rgb_black[0])
-        green.append(rgb_black[1])
-        blue.append(rgb_black[2])
+    # Low-end values
+    low_r = [r_b] * blackpoint
+    low_g = [g_b] * blackpoint
+    low_b = [b_b] * blackpoint
 
-    # Create the mapping (2-color)
+    # High-end values
+    high_count = 256 - whitepoint
+    high_r = [r_w] * high_count
+    high_g = [g_w] * high_count
+    high_b = [b_w] * high_count
+
+    # Create the mapping
     if rgb_mid is None:
-        range_map = range(whitepoint - blackpoint)
-
-        for i in range_map:
-            red.append(
-                rgb_black[0] + i * (rgb_white[0] - rgb_black[0]) // len(range_map)
-            )
-            green.append(
-                rgb_black[1] + i * (rgb_white[1] - rgb_black[1]) // len(range_map)
-            )
-            blue.append(
-                rgb_black[2] + i * (rgb_white[2] - rgb_black[2]) // len(range_map)
-            )
-
-    # Create the mapping (3-color)
+        # 2-color mapping
+        n = whitepoint - blackpoint
+        r_d, g_d, b_d = r_w - r_b, g_w - g_b, b_w - b_b
+        mid_r = [r_b + i * r_d // n for i in range(n)]
+        mid_g = [g_b + i * g_d // n for i in range(n)]
+        mid_b = [b_b + i * b_d // n for i in range(n)]
     else:
-        range_map1 = range(midpoint - blackpoint)
-        range_map2 = range(whitepoint - midpoint)
-
-        for i in range_map1:
-            red.append(
-                rgb_black[0] + i * (rgb_mid[0] - rgb_black[0]) // len(range_map1)
-            )
-            green.append(
-                rgb_black[1] + i * (rgb_mid[1] - rgb_black[1]) // len(range_map1)
-            )
-            blue.append(
-                rgb_black[2] + i * (rgb_mid[2] - rgb_black[2]) // len(range_map1)
-            )
-        for i in range_map2:
-            red.append(rgb_mid[0] + i * (rgb_white[0] - rgb_mid[0]) // len(range_map2))
-            green.append(
-                rgb_mid[1] + i * (rgb_white[1] - rgb_mid[1]) // len(range_map2)
-            )
-            blue.append(rgb_mid[2] + i * (rgb_white[2] - rgb_mid[2]) // len(range_map2))
-
-    # Create the high-end values
-    for i in range(256 - whitepoint):
-        red.append(rgb_white[0])
-        green.append(rgb_white[1])
-        blue.append(rgb_white[2])
+        # 3-color mapping
+        r_m, g_m, b_m = rgb_mid[0], rgb_mid[1], rgb_mid[2]
+        n1 = midpoint - blackpoint
+        n2 = whitepoint - midpoint
+        r_d1, g_d1, b_d1 = r_m - r_b, g_m - g_b, b_m - b_b
+        r_d2, g_d2, b_d2 = r_w - r_m, g_w - g_m, b_w - b_m
+        mid_r = [r_b + i * r_d1 // n1 for i in range(n1)] + [
+            r_m + i * r_d2 // n2 for i in range(n2)
+        ]
+        mid_g = [g_b + i * g_d1 // n1 for i in range(n1)] + [
+            g_m + i * g_d2 // n2 for i in range(n2)
+        ]
+        mid_b = [b_b + i * b_d1 // n1 for i in range(n1)] + [
+            b_m + i * b_d2 // n2 for i in range(n2)
+        ]
 
     # Return converted image
     image = image.convert("RGB")
-    return _lut(image, red + green + blue)
+    return _lut(image, low_r + mid_r + high_r + low_g + mid_g + high_g + low_b + mid_b + high_b)
 
 
 def contain(
@@ -665,12 +652,7 @@ def solarize(image: Image.Image, threshold: int = 128) -> Image.Image:
     :param threshold: All pixels above this grayscale level are inverted.
     :return: An image.
     """
-    lut = []
-    for i in range(256):
-        if i < threshold:
-            lut.append(i)
-        else:
-            lut.append(255 - i)
+    lut = [i if i < threshold else 255 - i for i in range(256)]
     return _lut(image, lut)
 
 
