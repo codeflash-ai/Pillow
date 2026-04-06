@@ -16,7 +16,17 @@
 
 from __future__ import annotations
 
-from struct import pack, unpack_from
+from struct import Struct, pack
+
+# Pre-compiled struct objects avoid repeated format string parsing
+_le_H = Struct("<H")
+_le_h = Struct("<h")
+_be_h = Struct(">h")
+_le_I = Struct("<I")
+_le_i = Struct("<i")
+_be_i = Struct(">i")
+_be_H = Struct(">H")
+_be_I = Struct(">I")
 
 
 def i8(c: bytes) -> int:
@@ -35,7 +45,7 @@ def i16le(c: bytes, o: int = 0) -> int:
     :param c: string containing bytes to convert
     :param o: offset of bytes to convert in string
     """
-    return unpack_from("<H", c, o)[0]
+    return _le_H.unpack_from(c, o)[0]
 
 
 def si16le(c: bytes, o: int = 0) -> int:
@@ -45,7 +55,7 @@ def si16le(c: bytes, o: int = 0) -> int:
     :param c: string containing bytes to convert
     :param o: offset of bytes to convert in string
     """
-    return unpack_from("<h", c, o)[0]
+    return _le_h.unpack_from(c, o)[0]
 
 
 def si16be(c: bytes, o: int = 0) -> int:
@@ -55,7 +65,7 @@ def si16be(c: bytes, o: int = 0) -> int:
     :param c: string containing bytes to convert
     :param o: offset of bytes to convert in string
     """
-    return unpack_from(">h", c, o)[0]
+    return _be_h.unpack_from(c, o)[0]
 
 
 def i32le(c: bytes, o: int = 0) -> int:
@@ -65,7 +75,7 @@ def i32le(c: bytes, o: int = 0) -> int:
     :param c: string containing bytes to convert
     :param o: offset of bytes to convert in string
     """
-    return unpack_from("<I", c, o)[0]
+    return _le_I.unpack_from(c, o)[0]
 
 
 def si32le(c: bytes, o: int = 0) -> int:
@@ -75,7 +85,7 @@ def si32le(c: bytes, o: int = 0) -> int:
     :param c: string containing bytes to convert
     :param o: offset of bytes to convert in string
     """
-    return unpack_from("<i", c, o)[0]
+    return _le_i.unpack_from(c, o)[0]
 
 
 def si32be(c: bytes, o: int = 0) -> int:
@@ -85,15 +95,15 @@ def si32be(c: bytes, o: int = 0) -> int:
     :param c: string containing bytes to convert
     :param o: offset of bytes to convert in string
     """
-    return unpack_from(">i", c, o)[0]
+    return _be_i.unpack_from(c, o)[0]
 
 
 def i16be(c: bytes, o: int = 0) -> int:
-    return unpack_from(">H", c, o)[0]
+    return _be_H.unpack_from(c, o)[0]
 
 
 def i32be(c: bytes, o: int = 0) -> int:
-    return unpack_from(">I", c, o)[0]
+    return _be_I.unpack_from(c, o)[0]
 
 
 # Output, le = little endian, be = big endian
