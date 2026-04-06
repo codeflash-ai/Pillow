@@ -18,8 +18,6 @@
 #
 from __future__ import annotations
 
-import functools
-import operator
 import re
 from collections.abc import Sequence
 from typing import Literal, Protocol, cast, overload
@@ -465,14 +463,15 @@ def equalize(image: Image.Image, mask: Image.Image | None = None) -> Image.Image
         image = image.convert("RGB")
     h = image.histogram(mask)
     lut = []
+    _identity = list(range(256))
     for b in range(0, len(h), 256):
         histo = [_f for _f in h[b : b + 256] if _f]
         if len(histo) <= 1:
-            lut.extend(list(range(256)))
+            lut.extend(_identity)
         else:
-            step = (functools.reduce(operator.add, histo) - histo[-1]) // 255
+            step = (sum(histo) - histo[-1]) // 255
             if not step:
-                lut.extend(list(range(256)))
+                lut.extend(_identity)
             else:
                 n = step // 2
                 for i in range(256):
