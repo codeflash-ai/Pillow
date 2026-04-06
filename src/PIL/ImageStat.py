@@ -27,6 +27,9 @@ from functools import cached_property
 
 from . import Image
 
+_WEIGHTS = tuple(range(256))
+_WEIGHTS_SQ = tuple(i * i for i in range(256))
+
 
 class Stat:
     def __init__(
@@ -97,25 +100,23 @@ class Stat:
     def sum(self) -> list[float]:
         """Sum of all pixels for each band in the image."""
 
-        v = []
-        for i in range(0, len(self.h), 256):
-            layer_sum = 0.0
-            for j in range(256):
-                layer_sum += j * self.h[i + j]
-            v.append(layer_sum)
-        return v
+        h = self.h
+        weights = _WEIGHTS
+        return [
+            float(sum(w * h_val for w, h_val in zip(weights, h[i : i + 256])))
+            for i in range(0, len(h), 256)
+        ]
 
     @cached_property
     def sum2(self) -> list[float]:
         """Squared sum of all pixels for each band in the image."""
 
-        v = []
-        for i in range(0, len(self.h), 256):
-            sum2 = 0.0
-            for j in range(256):
-                sum2 += (j**2) * float(self.h[i + j])
-            v.append(sum2)
-        return v
+        h = self.h
+        weights_sq = _WEIGHTS_SQ
+        return [
+            float(sum(w * h_val for w, h_val in zip(weights_sq, h[i : i + 256])))
+            for i in range(0, len(h), 256)
+        ]
 
     @cached_property
     def mean(self) -> list[float]:
@@ -126,13 +127,14 @@ class Stat:
     def median(self) -> list[int]:
         """Median pixel level for each band in the image."""
 
+        h = self.h
         v = []
         for i in self.bands:
             s = 0
             half = self.count[i] // 2
             b = i * 256
             for j in range(256):
-                s = s + self.h[b + j]
+                s += h[b + j]
                 if s > half:
                     break
             v.append(j)
